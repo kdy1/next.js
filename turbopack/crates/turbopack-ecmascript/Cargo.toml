@@ -65,6 +65,12 @@ turbopack-swc-utils = { workspace = true }
 url = { workspace = true }
 urlencoding = { workspace = true }
 
+swc_next_allocator = { workspace = true }
+swc_next_ecma_ast = { workspace = true }
+swc_next_ecma_codegen = { workspace = true }
+swc_next_ecma_minifier = { workspace = true }
+swc_next_ecma_parser = { workspace = true }
+
 swc_core = { workspace = true, features = [
   "ecma_ast",
   "ecma_ast_serde",
@@ -75,7 +81,6 @@ swc_core = { workspace = true, features = [
   "ecma_codegen",
   "ecma_helpers_inline",
   "ecma_lints",
-  "ecma_minifier",
   "ecma_parser",
   "ecma_preset_env",
   "ecma_transforms",

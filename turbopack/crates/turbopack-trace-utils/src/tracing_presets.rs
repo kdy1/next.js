@@ -55,7 +55,6 @@ pub static TRACING_TURBOPACK_TARGETS: LazyLock<Vec<&str>> = LazyLock::new(|| {
             "turbopack_static=trace",
             "turbopack_swc_utils=trace",
             "turbopack_wasm=trace",
-            "swc_ecma_minifier=trace",
         ],
     ]
     .concat()
