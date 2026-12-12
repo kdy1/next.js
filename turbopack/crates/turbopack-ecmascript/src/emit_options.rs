@@ -236,17 +236,26 @@ fn mangle_options() -> MangleOptions {
     }
 }
 
+/// Adapts minify options for use on a single chunk item.
+///
+/// Char-frequency mangling orders mangled names by the character frequency of the code being
+/// minified. Per item, that order differs from factory to factory, which hurts gzip across the
+/// chunk. A fixed order keeps names consistent between factories. (Char-frequency mangling was
+/// also seen to break React's generated stack traces.)
+fn for_chunk_items(mut options: MinifierOptions) -> MinifierOptions {
+    if let Some(mangle) = &mut options.mangle {
+        mangle.char_freq = false;
+    }
+    options
+}
+
 impl EcmascriptEmitOptionsBuilder {
-    /// Applies a minification preset: `options` for chunk items and standalone assets, and the
-    /// settings shared by all presets.
-    ///
-    /// The SWC Next minifier always orders mangled names by the character frequency of the code
-    /// being minified and has no option to use a fixed order, so chunk items use the same options
-    /// as standalone assets.
+    /// Applies a minification preset: `options` for standalone assets, the same options adapted
+    /// for chunk items (see [`for_chunk_items`]), and the settings shared by all presets.
     fn apply_minify_preset(&mut self, options: MinifierOptions) {
-        let options = MinifyOptions(options);
-        self.options.chunk_item_minify_options = Some(options.clone());
-        self.options.standalone_minify_options = Some(options);
+        self.options.chunk_item_minify_options =
+            Some(MinifyOptions(for_chunk_items(options.clone())));
+        self.options.standalone_minify_options = Some(MinifyOptions(options));
         self.options.indent = false;
         self.options.merged_module_comments = false;
     }
@@ -263,7 +272,7 @@ impl EcmascriptEmitOptionsBuilder {
         self
     }
 
-    /// Preset: minify with optimal-size mangling.
+    /// Preset: minify with optimal-size mangling (char-freq enabled for standalone assets).
     /// Disables indent and merged module comments.
     pub fn preset_minify_optimal_size(mut self) -> Self {
         self.apply_minify_preset(MinifierOptions {
@@ -273,18 +282,14 @@ impl EcmascriptEmitOptionsBuilder {
         self
     }
 
-    /// Preset: minify for React SSR contexts that need stable function names across renders.
-    /// Keeps function names (see [`MangleOptions::keep_fn_names`]), which the mangler would
-    /// otherwise choose from the character frequency of the code.
+    /// Preset: minify with deterministic mangling (`char_freq: false`).
+    /// For React SSR contexts that need stable function names across renders.
     /// Disables indent and merged module comments.
     pub fn preset_minify_deterministic(mut self) -> Self {
         self.apply_minify_preset(MinifierOptions {
-            compress: Some(CompressOptions {
-                keep_fn_names: true,
-                ..Default::default()
-            }),
+            compress: Some(CompressOptions::default()),
             mangle: Some(MangleOptions {
-                keep_fn_names: true,
+                char_freq: false,
                 ..mangle_options()
             }),
         });
