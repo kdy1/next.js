@@ -13,21 +13,20 @@ use turbopack_core::chunk::{ChunkingContext, EmitOption, chunking_context::find_
 /// Options of the SWC Next minifier (`swc_next_ecma_minifier`).
 ///
 /// [`MinifierOptions`] implements neither [`Eq`] nor [`Hash`], which turbo-tasks values need. Both
-/// are implemented on the serialized JSON form of the options, which is stable across runs and
-/// platforms.
+/// are implemented on the [`Debug`] form of the options. The options are plain data (the map in
+/// them is ordered), so that form is the same for equal options.
 #[derive(Clone, Debug)]
 pub struct MinifyOptions(pub MinifierOptions);
 
 impl MinifyOptions {
-    fn to_json(&self) -> Vec<u8> {
-        // The options are plain data. Serializing them can't fail.
-        serde_json::to_vec(&self.0).expect("minifier options are serializable")
+    fn to_debug_string(&self) -> String {
+        format!("{:?}", self.0)
     }
 }
 
 impl PartialEq for MinifyOptions {
     fn eq(&self, other: &Self) -> bool {
-        self.to_json() == other.to_json()
+        self.to_debug_string() == other.to_debug_string()
     }
 }
 
@@ -35,7 +34,7 @@ impl Eq for MinifyOptions {}
 
 impl Hash for MinifyOptions {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        self.to_json().hash(state);
+        self.to_debug_string().hash(state);
     }
 }
 
@@ -275,17 +274,17 @@ impl EcmascriptEmitOptionsBuilder {
     }
 
     /// Preset: minify for React SSR contexts that need stable function names across renders.
-    /// Keeps function names (see [`MangleOptions::keep_fnames`]), which the mangler would
+    /// Keeps function names (see [`MangleOptions::keep_fn_names`]), which the mangler would
     /// otherwise choose from the character frequency of the code.
     /// Disables indent and merged module comments.
     pub fn preset_minify_deterministic(mut self) -> Self {
         self.apply_minify_preset(MinifierOptions {
             compress: Some(CompressOptions {
-                keep_fnames: true,
+                keep_fn_names: true,
                 ..Default::default()
             }),
             mangle: Some(MangleOptions {
-                keep_fnames: true,
+                keep_fn_names: true,
                 ..mangle_options()
             }),
         });
@@ -298,8 +297,8 @@ impl EcmascriptEmitOptionsBuilder {
     pub fn preset_minify_no_mangle(mut self) -> Self {
         self.apply_minify_preset(MinifierOptions {
             compress: Some(CompressOptions {
-                keep_classnames: true,
-                keep_fnames: true,
+                keep_class_names: true,
+                keep_fn_names: true,
                 ..Default::default()
             }),
             mangle: None,
