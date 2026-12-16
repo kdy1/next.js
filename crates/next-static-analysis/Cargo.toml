@@ -1,0 +1,35 @@
+[package]
+edition = "2024"
+name = "next-static-analysis"
+version = "0.0.0"
+description = "Static analysis of JavaScript and TypeScript modules for Next.js, built on SWC Next"
+license = "MIT"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+next-taskless = { workspace = true }
+rustc-hash = { workspace = true }
+swc_next_allocator = { workspace = true }
+swc_next_ecma_ast = { workspace = true }
+swc_next_ecma_parser = { workspace = true }
+swc_next_ecma_semantic = { workspace = true }
+# Same version as `swc_common`, so that display columns match the SWC v1 implementation.
+unicode-width = { version = "0.2.1", default-features = false }
+
+[dev-dependencies]
+# The SWC v1 implementations that `tests/v1_parity.rs` compares against.
+next-custom-transforms = { workspace = true }
+swc_core = { workspace = true, features = [
+  "base",
+  "common_concurrent",
+  "ecma_ast",
+  "ecma_parser",
+  "ecma_parser_typescript",
+  "ecma_transforms",
+  "ecma_utils",
+  "ecma_visit",
+] }
+swc_ecma_react_compiler = { workspace = true }

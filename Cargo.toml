@@ -11,6 +11,7 @@ members = [
   "crates/next-code-frame",
   "crates/next-core",
   "crates/next-custom-transforms",
+  "crates/next-static-analysis",
   "crates/next-taskless",
   "turbopack/crates/*",
   "turbopack/crates/*/fuzz",
@@ -165,6 +166,7 @@ next-build = { path = "crates/next-build" }
 next-code-frame = { path = "crates/next-code-frame" }
 next-core = { path = "crates/next-core" }
 next-custom-transforms = { path = "crates/next-custom-transforms", default-features = false }
+next-static-analysis = { path = "crates/next-static-analysis" }
 next-taskless = { path = "crates/next-taskless" }
 
 # Turbopack
@@ -219,6 +221,12 @@ turbopack-wasm = { path = "turbopack/crates/turbopack-wasm" }
 
 swc_ecma_react_compiler = "28.0.1"
 swc_fork_react_compiler = "0.1.0"
+
+# SWC Next crates
+swc_next_allocator = "0.11.0"
+swc_next_ecma_ast = "0.11.0"
+swc_next_ecma_parser = "0.11.0"
+swc_next_ecma_semantic = "0.11.0"
 
 # SWC crates
 swc_core = { version = "86.0.2", default-features = false, features = [
