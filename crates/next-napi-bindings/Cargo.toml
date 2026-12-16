@@ -44,6 +44,7 @@ napi = { workspace = true }
 napi-derive = { workspace = true }
 next-code-frame = { workspace = true  }
 next-custom-transforms = { workspace = true }
+next-static-analysis = { workspace = true }
 next-taskless = { workspace = true }
 rand = { workspace = true }
 rustc-hash = { workspace = true }
@@ -97,7 +98,6 @@ turbopack-node = { workspace = true, default-features = false, features = ["work
 
 mdxjs = { workspace = true, features = ["serializable"] }
 
-swc_ecma_react_compiler = { workspace = true }
 turbopack-lightningcss-napi = { workspace = true }
 lightningcss = { workspace = true }
 

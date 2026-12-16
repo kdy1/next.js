@@ -1,14 +1,7 @@
-use std::{path::PathBuf, sync::Arc};
+use std::path::PathBuf;
 
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
-use swc_core::{
-    common::{GLOBALS, SourceMap},
-    ecma::{
-        ast::EsVersion,
-        parser::{Syntax, TsSyntax, parse_file_as_program},
-    },
-};
 
 pub struct CheckTask {
     pub filename: PathBuf,
@@ -20,33 +13,10 @@ impl Task for CheckTask {
     type JsValue = bool;
 
     fn compute(&mut self) -> napi::Result<Self::Output> {
-        GLOBALS.set(&Default::default(), || {
-            //
-            let cm = Arc::new(SourceMap::default());
-            let Ok(fm) = cm.load_file(&self.filename) else {
-                return Ok(false);
-            };
-            let mut errors = vec![];
-            let Ok(program) = parse_file_as_program(
-                &fm,
-                Syntax::Typescript(TsSyntax {
-                    tsx: true,
-                    ..Default::default()
-                }),
-                EsVersion::EsNext,
-                None,
-                &mut errors,
-            ) else {
-                return Ok(false);
-            };
-            if !errors.is_empty() {
-                // SWC recovered an AST, so the source may still be accepted by Babel. Keep the
-                // compiler enabled rather than turning a parser difference into a false negative.
-                return Ok(true);
-            }
-
-            Ok(swc_ecma_react_compiler::fast_check::is_required(&program))
-        })
+        let Ok(source) = std::fs::read_to_string(&self.filename) else {
+            return Ok(false);
+        };
+        Ok(next_static_analysis::react_compiler::is_react_compiler_required(&source))
     }
 
     fn resolve(&mut self, _env: Env, result: Self::Output) -> napi::Result<Self::JsValue> {
