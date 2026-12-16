@@ -1,5 +1,14 @@
 import type { NextConfig } from '../../server/config-shared'
 import type { RouteHas } from '../../lib/load-custom-routes'
+import type {
+  Declaration,
+  ExportNamedDeclaration,
+  ModuleExportName,
+  Node,
+  Pattern,
+  Program,
+  VariableDeclaration,
+} from '@swc-next/types'
 
 import { readFileSync } from 'fs'
 import { relative } from 'path'
@@ -163,6 +172,53 @@ export function getRSCModuleInformation(
   }
 }
 
+/** `export var|let|const ...` */
+function isExportedVariableDeclaration(
+  node: Node
+): node is ExportNamedDeclaration & { declaration: VariableDeclaration } {
+  // `using` declarations are another node type in the SWC v1 AST.
+  return (
+    node.type === 'ExportNamedDeclaration' &&
+    node.declaration?.type === 'VariableDeclaration' &&
+    (node.declaration.kind === 'var' ||
+      node.declaration.kind === 'let' ||
+      node.declaration.kind === 'const')
+  )
+}
+
+/**
+ * `export function ...`, including `declare function` and overload signatures,
+ * which are function declarations in the SWC v1 AST.
+ */
+function isExportedFunctionDeclaration(
+  node: Node
+): node is ExportNamedDeclaration & {
+  declaration: Extract<
+    Declaration,
+    { type: 'FunctionDeclaration' | 'TSDeclareFunction' }
+  >
+} {
+  return (
+    node.type === 'ExportNamedDeclaration' &&
+    (node.declaration?.type === 'FunctionDeclaration' ||
+      node.declaration?.type === 'TSDeclareFunction')
+  )
+}
+
+/** `export { ... }` and `export { ... } from '...'` */
+function isExportNamedSpecifiers(node: Node): node is ExportNamedDeclaration {
+  return node.type === 'ExportNamedDeclaration' && node.declaration === null
+}
+
+/** The name of a binding pattern that is an identifier. */
+function getIdentifierName(id: Pattern | undefined): string | undefined {
+  return id?.type === 'Identifier' ? id.name : undefined
+}
+
+function getModuleExportName(name: ModuleExportName): string {
+  return name.type === 'Identifier' ? name.name : name.value
+}
+
 /**
  * Receives a parsed AST from SWC and checks if it belongs to a module that
  * requires a runtime to be specified. Those are:
@@ -171,7 +227,7 @@ export function getRSCModuleInformation(
  *   - Modules with `export const runtime = ...`
  */
 function checkExports(
-  ast: any,
+  ast: Program | null,
   expectedExports: string[],
   page: string
 ): {
@@ -194,7 +250,7 @@ function checkExports(
     'unstable_generateParamMatching',
     'generateStaticParams',
   ])
-  if (!Array.isArray(ast?.body)) {
+  if (!ast || !Array.isArray(ast.body)) {
     return {}
   }
 
@@ -214,7 +270,8 @@ function checkExports(
       // There should be no non-string literals nodes before directives
       if (
         node.type === 'ExpressionStatement' &&
-        node.expression.type === 'StringLiteral'
+        node.expression.type === 'Literal' &&
+        typeof node.expression.value === 'string'
       ) {
         if (!hasLeadingNonDirectiveNode) {
           const directive = node.expression.value
@@ -228,23 +285,21 @@ function checkExports(
       } else {
         hasLeadingNonDirectiveNode = true
       }
-      if (
-        node.type === 'ExportDeclaration' &&
-        node.declaration?.type === 'VariableDeclaration'
-      ) {
-        for (const declaration of node.declaration?.declarations) {
-          if (expectedExports.includes(declaration.id.value)) {
-            exports.add(declaration.id.value)
+      if (isExportedVariableDeclaration(node)) {
+        for (const declaration of node.declaration.declarations) {
+          const id = getIdentifierName(declaration.id)
+          if (id !== undefined && expectedExports.includes(id)) {
+            exports.add(id)
           }
         }
       }
 
       if (
-        node.type === 'ExportDeclaration' &&
-        node.declaration?.type === 'FunctionDeclaration' &&
-        exportsSet.has(node.declaration.identifier?.value)
+        isExportedFunctionDeclaration(node) &&
+        node.declaration.id &&
+        exportsSet.has(node.declaration.id.name)
       ) {
-        const id = node.declaration.identifier.value
+        const id = node.declaration.id.name
         getServerSideProps = id === 'getServerSideProps'
         getStaticProps = id === 'getStaticProps'
         generateImageMetadata = id === 'generateImageMetadata'
@@ -256,12 +311,9 @@ function checkExports(
         generateStaticParams = id === 'generateStaticParams'
       }
 
-      if (
-        node.type === 'ExportDeclaration' &&
-        node.declaration?.type === 'VariableDeclaration'
-      ) {
-        const id = node.declaration?.declarations[0]?.id.value
-        if (exportsSet.has(id)) {
+      if (isExportedVariableDeclaration(node)) {
+        const id = getIdentifierName(node.declaration.declarations[0]?.id)
+        if (id !== undefined && exportsSet.has(id)) {
           getServerSideProps = id === 'getServerSideProps'
           getStaticProps = id === 'getStaticProps'
           generateImageMetadata = id === 'generateImageMetadata'
@@ -274,13 +326,10 @@ function checkExports(
         }
       }
 
-      if (node.type === 'ExportNamedDeclaration') {
+      if (isExportNamedSpecifiers(node)) {
         for (const specifier of node.specifiers) {
-          if (
-            specifier.type === 'ExportSpecifier' &&
-            specifier.orig?.type === 'Identifier'
-          ) {
-            const value = specifier.orig.value
+          if (specifier.local.type === 'Identifier') {
+            const value = specifier.local.name
 
             if (!getServerSideProps && value === 'getServerSideProps') {
               getServerSideProps = true
@@ -340,7 +389,7 @@ function validateMiddlewareProxyExports({
   pageFilePath,
   isDev,
 }: {
-  ast: any
+  ast: Program | null
   page: string
   pageFilePath: string
   isDev: boolean
@@ -367,18 +416,12 @@ function validateMiddlewareProxyExports({
   let hasProxyExport = false
 
   for (const node of ast.body) {
-    if (
-      node.type === 'ExportDefaultDeclaration' ||
-      node.type === 'ExportDefaultExpression'
-    ) {
+    if (node.type === 'ExportDefaultDeclaration') {
       hasDefaultExport = true
     }
 
-    if (
-      node.type === 'ExportDeclaration' &&
-      node.declaration?.type === 'FunctionDeclaration'
-    ) {
-      const id = node.declaration.identifier?.value
+    if (isExportedFunctionDeclaration(node)) {
+      const id = node.declaration.id?.name
       if (id === 'middleware') {
         hasMiddlewareExport = true
       }
@@ -387,11 +430,8 @@ function validateMiddlewareProxyExports({
       }
     }
 
-    if (
-      node.type === 'ExportDeclaration' &&
-      node.declaration?.type === 'VariableDeclaration'
-    ) {
-      const id = node.declaration?.declarations[0]?.id.value
+    if (isExportedVariableDeclaration(node)) {
+      const id = getIdentifierName(node.declaration.declarations[0]?.id)
       if (id === 'middleware') {
         hasMiddlewareExport = true
       }
@@ -400,16 +440,13 @@ function validateMiddlewareProxyExports({
       }
     }
 
-    if (node.type === 'ExportNamedDeclaration') {
+    if (isExportNamedSpecifiers(node)) {
       for (const specifier of node.specifiers) {
-        if (
-          specifier.type === 'ExportSpecifier' &&
-          specifier.orig?.type === 'Identifier'
-        ) {
-          // Use the exported name if it exists (for aliased exports like `export { foo as proxy }`),
-          // otherwise fall back to the original name (for simple re-exports like `export { proxy }`)
-          const exportedIdentifier = specifier.exported || specifier.orig
-          const value = exportedIdentifier.value
+        if (specifier.local.type === 'Identifier') {
+          // The exported name, which is the local name for simple re-exports
+          // like `export { proxy }`, or the alias for aliased exports like
+          // `export { foo as proxy }`.
+          const value = getModuleExportName(specifier.exported)
           if (value === 'middleware') {
             hasMiddlewareExport = true
           }

@@ -1508,6 +1508,12 @@ importers:
       '@storybook/test-runner':
         specifier: 0.21.0
         version: 0.21.0(@swc/helpers@0.5.24)(@types/node@20.17.7(patch_hash=fe6957869a9b616ec526ededb72bbe846b863bd2349204218772df5c1e62d6ab))(babel-plugin-macros@3.1.0)(debug@4.1.1(supports-color@9.4.0))(storybook@8.6.0(prettier@3.6.2)(supports-color@9.4.0))(supports-color@9.4.0)
+      '@swc-next/protocol':
+        specifier: 0.11.0
+        version: 0.11.0
+      '@swc-next/types':
+        specifier: 0.11.0
+        version: 0.11.0
       '@swc/core':
         specifier: 1.11.24
         version: 1.11.24(@swc/helpers@0.5.24)
@@ -7486,6 +7492,15 @@ packages:
 
   '@surma/rollup-plugin-off-main-thread@2.2.3':
     resolution: {integrity: sha512-lR8q/9W7hZpMWweNiAKU7NQerBnzQQLvi8qnTDU/fxItPhtZVMbPV3lbCwjhIlNBe9Bbr5V+KHshvWmVSG9cxQ==}
+
+  '@swc-next/protocol@0.11.0':
+    resolution: {integrity: sha512-fnU4vvSUV0QsR+tJ/hdkoGtEUDAgBSizeyvp1aCCT6IZEc+CaCTinoKsOKO4C9G9gL5aW0ohba4/SX/lHRgERQ==}
+
+  '@swc-next/types@0.11.0':
+    resolution: {integrity: sha512-d8CX3JUStY7bRnWiMWnfthgmVrTTGsSGPEC4MIUJoRvggugkOaaiNmvRVt6cF6Obp1qgWDtw9YbHM3r05h10pg==}
+
+  '@swc-next/walker@0.11.0':
+    resolution: {integrity: sha512-NnB/6nrHRG10F2yJBAyfeg4+tQBJ3b8SAL3BG5Jp9vbTtAGm2E9NTZg+OFdEgTkO67IAuNsK0JuhJwfB0q1wkA==}
 
   '@swc/cli@0.1.55':
     resolution: {integrity: sha512-akkLuRexFq8XTi6JNZ27mXD4wcKXLDSLj4g7YMU+/upFM8IeD1IEp1Mxtre7MzCZn+QOQgPF8N8IReJoHuSn3g==}
@@ -24908,6 +24923,15 @@ snapshots:
       json5: 2.2.3
       magic-string: 0.25.7
       string.prototype.matchall: 4.0.12
+
+  '@swc-next/protocol@0.11.0':
+    dependencies:
+      '@swc-next/types': 0.11.0
+      '@swc-next/walker': 0.11.0
+
+  '@swc-next/types@0.11.0': {}
+
+  '@swc-next/walker@0.11.0': {}
 
   '@swc/cli@0.1.55(@swc/core@1.11.24(@swc/helpers@0.5.24))(chokidar@3.6.0)':
     dependencies:

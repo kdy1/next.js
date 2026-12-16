@@ -1985,6 +1985,31 @@ export async function ncc_strip_ansi(task, opts) {
     .ncc({ packageName: 'strip-ansi', externals })
     .target('src/compiled/strip-ansi')
 }
+export async function ncc_swc_next_protocol(task, opts) {
+  const target = 'src/compiled/@swc-next/protocol'
+  await task
+    // @swc-next/protocol is ESM-only, compile the parts that Next.js uses to
+    // CJS through a stub entry
+    .source('src/bundles/swc-next-protocol/index.js')
+    .ncc({ externals, esm: false })
+    .target(target)
+  // The package exports neither `.` nor `./package.json`, so the ncc plugin
+  // cannot resolve it to write the manifest. Write it here instead.
+  const packageDir = await fs.realpath(
+    join(__dirname, 'node_modules/@swc-next/protocol')
+  )
+  const { name, license } = JSON.parse(
+    await fs.readFile(join(packageDir, 'package.json'), 'utf8')
+  )
+  await fs.writeFile(
+    join(__dirname, target, 'package.json'),
+    JSON.stringify({ name, main: 'index.js', license }) + '\n'
+  )
+  await fs.copyFile(
+    join(packageDir, 'LICENSE'),
+    join(__dirname, target, 'LICENSE')
+  )
+}
 externals['@vercel/blob'] = 'next/dist/compiled/@vercel/blob'
 export async function ncc_vercel_blob(task, opts) {
   await task
@@ -2419,6 +2444,7 @@ export async function ncc(task, opts) {
         'ncc_string_hash',
         'ncc_hash_sha256',
         'ncc_strip_ansi',
+        'ncc_swc_next_protocol',
         'ncc_superstruct',
         'ncc_zod',
         'ncc_zod_validation_error',

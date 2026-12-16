@@ -39,6 +39,30 @@ export interface TurbopackProjectCallbacks {
   onBeforeDeferredEntries?: () => Promise<void>
 }
 
+/**
+ * The options of the SWC Next parser, which `encodeParserConfig` of
+ * `@swc-next/protocol/parser` encodes.
+ */
+export interface SwcNextParserConfig {
+  /** @default "module" */
+  sourceType?: 'module' | 'script' | 'commonjs' | 'unambiguous'
+  /** @default "js" */
+  lang?: 'js' | 'ts' | 'jsx' | 'tsx' | 'dts'
+  /**
+   * Keep parenthesized expressions and types as `ParenthesizedExpression` and
+   * `TSParenthesizedType` nodes.
+   * @default true
+   */
+  preserveParens?: boolean
+  /** @default "all" */
+  comments?: 'all' | 'none'
+  /**
+   * Also report the early errors that the semantic analysis finds.
+   * @default false
+   */
+  semanticErrors?: boolean
+}
+
 export interface Binding {
   isWasm: boolean
   turbo: {
@@ -68,6 +92,15 @@ export interface Binding {
   transform(src: string, options: any): Promise<any>
   transformSync(src: string, options: any): any
   parse(src: string, options: any): Promise<string>
+  /**
+   * Parses JavaScript or TypeScript with SWC Next, and returns the AST and the
+   * diagnostics in the binary format of SWC Next. Use `parseSwcNext` instead.
+   */
+  parseSwcNextToBuffer(
+    source: Uint8Array,
+    sourceUtf16Len: number,
+    options: number
+  ): Uint8Array
 
   getTargetTriple(): string | undefined
   turbopackCacheVersion(nextVersion: string): string | undefined

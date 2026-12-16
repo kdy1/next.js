@@ -34,6 +34,7 @@ import type {
   RawEntrypoints,
   Route,
   ServerHmrUpdate,
+  SwcNextParserConfig,
   TurboEngineOptions,
   TurbopackResult,
   TurbopackStackFrame,
@@ -42,6 +43,7 @@ import type {
   WrittenEndpoint,
 } from './types'
 import { runLoaderWorkerPool } from './loaderWorkerPool'
+import type { Program as SwcNextProgram } from '@swc-next/types'
 
 type RawBindings = typeof import('./generated-native')
 type RawWasmBindings = typeof import('./generated-wasm') & {
@@ -1472,6 +1474,13 @@ async function loadWasm(importPath = '') {
     parse(src: string, options: any): Promise<any> {
       return rawBindings.parse(src.toString(), removeUndefined(options))
     },
+    parseSwcNextToBuffer(
+      source: Uint8Array,
+      sourceUtf16Len: number,
+      options: number
+    ) {
+      return rawBindings.parseSwcNextToBuffer(source, sourceUtf16Len, options)
+    },
     getTargetTriple() {
       return undefined
     },
@@ -1736,6 +1745,8 @@ function loadNative(importPath?: string): Binding {
         return bindings.parse(src, toBuffer(options ?? {}))
       },
 
+      parseSwcNextToBuffer: bindings.parseSwcNextToBuffer,
+
       getTargetTriple: bindings.getTargetTriple,
       turbopackCacheVersion: bindings.turbopackCacheVersion,
       initCustomTraceSubscriber: bindings.initCustomTraceSubscriber,
@@ -1881,6 +1892,40 @@ export function minify(
 export function isReactCompilerRequired(filename: string): Promise<boolean> {
   const bindings = getBindingsSync()
   return bindings.reactCompiler.isReactCompilerRequired(filename)
+}
+
+/**
+ * Parses JavaScript or TypeScript with SWC Next, and returns its ESTree AST.
+ * Throws an error when the source has syntax errors.
+ */
+export function parseSwcNext(
+  src: string,
+  options: SwcNextParserConfig
+): SwcNextProgram {
+  const bindings = getBindingsSync()
+  const { decode, encodeParserConfig, encodeSource } =
+    require('next/dist/compiled/@swc-next/protocol') as typeof import('next/dist/compiled/@swc-next/protocol')
+  const buffer = bindings.parseSwcNextToBuffer(
+    encodeSource(src),
+    src.length,
+    encodeParserConfig(options)
+  )
+  const result = decode(buffer, src)
+  const errors = result.diagnostics.filter(
+    (diagnostic) => diagnostic.severity === 'error'
+  )
+  if (errors.length > 0) {
+    throw new Error(
+      errors
+        .map(
+          (error) =>
+            `${error.message} (${error.start}..${error.end})` +
+            (error.help ? `\n  ${error.help}` : '')
+        )
+        .join('\n')
+    )
+  }
+  return result.program
 }
 
 export async function parse(src: string, options: any): Promise<any> {

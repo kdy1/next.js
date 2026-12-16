@@ -495,6 +495,12 @@ declare module 'next/dist/compiled/@mswjs/interceptors/ClientRequest' {
   export * from '@mswjs/interceptors/ClientRequest'
 }
 
+declare module 'next/dist/compiled/@swc-next/protocol' {
+  export { decode } from '@swc-next/protocol/ast/decode'
+  export { encodeParserConfig } from '@swc-next/protocol/parser'
+  export { encodeSource } from '@swc-next/protocol/source'
+}
+
 // TODO: Use tsconfig#paths instead
 declare module 'next/dist/compiled/next-devtools'
 
