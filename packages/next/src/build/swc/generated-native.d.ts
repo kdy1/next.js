@@ -611,6 +611,27 @@ export declare function parse(
   signal?: AbortSignal | undefined | null
 ): Promise<string>
 
+/**
+ * Parses JavaScript or TypeScript with SWC Next, and returns the AST and the
+ * diagnostics in the binary format of SWC Next.
+ *
+ * - `source` is the UTF-8 encoded source.
+ * - `source_utf16_len` is the length of the source in UTF-16 code units, which is the `length` of
+ *   the JavaScript string. The positions in the result are UTF-16 offsets, and they are incorrect
+ *   if this length is incorrect.
+ * - `options` is the option word that `encodeParserConfig` of `@swc-next/protocol/parser` returns.
+ *
+ * The format is internal to SWC Next and changes between releases. Decode the
+ * result with `decode` of `@swc-next/protocol/ast/decode`, which is vendored
+ * in `next/dist/compiled/@swc-next/protocol`. Its version must be the same as
+ * the version of the `swc_next_*` crates.
+ */
+export declare function parseSwcNextToBuffer(
+  source: Uint8Array,
+  sourceUtf16Len: number,
+  options: number
+): Uint8Array
+
 export declare function projectActivateLazyChunk(
   project: { __napiType: 'Project' },
   chunkPath: RcStr
@@ -722,6 +743,12 @@ export declare function projectResetServerHmrState(
 
 /**
  * Runs resource cleanup, stops Turbo Tasks, and then flushes the project's exit handlers.
+ *
+ * Stopping persists and drops the turbo-tasks storage, which is most of the process's heap. The
+ * allocator is in eager purge mode meanwhile (see [`TurboMalloc::enter_eager_purge_mode`]), so
+ * that memory is returned to the OS progressively while it's freed, and before resolving, this
+ * also returns the rest (see [`release_freed_memory`]). That way it isn't held while the caller
+ * does other memory-hungry work (e.g. static generation workers), during or after the shutdown.
  *
  * This is used in builds where it's important that we completely persist turbo-tasks to disk, but
  * it's skipped in the development server (`project_on_exit` is used instead with a short timeout),
@@ -1121,6 +1148,7 @@ export declare function workerCreationFailed(
   workerId: number,
   reason: string
 ): boolean
+
 /**
  * Called when a worker thread that was already ready exits, e.g. because it called
  * `process.exit()`. The worker is not used anymore: operations waiting on it fail, and its pool
