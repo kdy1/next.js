@@ -55,6 +55,8 @@ See below tables for the currently enabled features.
 flowchart TD
     C(next-custom-transforms) --> A(napi)
     C(next-custom-transforms) --> B(wasm)
+    G(next-static-analysis) --> A(napi)
+    G(next-static-analysis) --> B(wasm)
     D(next-core) --> A(napi)
     E(next-build) --> A(napi)
     F(next-api) --> A(napi)
@@ -64,6 +66,7 @@ flowchart TD
 ```
 
 - `next-custom-transforms`: provides next-swc specific SWC transform visitors. Turbopack, and the plain next-swc bindings (`transform`) use these transforms. Since this is a bottom package can be imported in any place (turbopack / next-swc / wasm), it is important package do not contain specific dependencies. For example, using Turbopack's VC in this package will cause build failures to wasm bindings.
+- `next-static-analysis`: code built on SWC Next (the `swc_next_*` crates) that takes source text and returns plain data: analyses such as the named exports for `getModuleNamedExports`, and the SWC Next AST in its binary format, which `getPageStaticInfo` decodes and walks in JavaScript. It does not share an AST with the SWC v1 transforms. Like `next-custom-transforms`, it must build for wasm.
 - `next-core`: Implements Turbopack features for the next.js core functionality. This is also the place where Turbopack-specific transform providers (implementing `CustomTransformer`) lives, which wraps swc's transformer in the `next-custom-transforms`.
 - `next-api`: Binding interface to the next.js provides a proper next.js functionality using `next-core`.
 - `napi` / `wasm`: The actual binding interfaces, napi for the node.js and wasm for the wasm. Note wasm bindings cannot import packages using turbopack's feature.

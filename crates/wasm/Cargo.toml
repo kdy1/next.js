@@ -21,6 +21,7 @@ getrandom2 = { package="getrandom", version = "0.2", default-features = false, f
 getrandom3 = { package="getrandom", version = "0.3", default-features = false, features = ["wasm_js"] }
 js-sys = "0.3.59"
 next-custom-transforms = { workspace = true }
+next-static-analysis = { workspace = true }
 next-taskless = { workspace = true }
 next-code-frame = { workspace = true }
 rustc-hash = { workspace = true }

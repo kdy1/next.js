@@ -48,6 +48,7 @@ pub mod next_api;
 pub mod parse;
 pub mod react_compiler;
 pub mod rspack;
+pub mod swc_next_parse;
 pub mod transform;
 pub mod turbo_trace_server;
 pub mod turbopack;

@@ -9,6 +9,7 @@
 mod parse;
 mod source_pos;
 
+pub mod ast_buffer;
 pub mod edge_runtime;
 pub mod module_exports;
 pub mod react_compiler;

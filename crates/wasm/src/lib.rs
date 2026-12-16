@@ -193,6 +193,28 @@ pub fn parse(s: JsString, opts: JsValue) -> js_sys::Promise {
     future_to_promise(async { Ok(parse_sync(s, opts)?) })
 }
 
+/// Parses JavaScript or TypeScript with SWC Next, and returns the AST and the
+/// diagnostics in the binary format of SWC Next.
+///
+/// `source` is the UTF-8 encoded source, `source_utf16_len` is the `length` of
+/// the JavaScript string, and `options` is the option word that
+/// `encodeParserConfig` of `@swc-next/protocol/parser` returns. Decode the
+/// result with `decode` of `@swc-next/protocol/ast/decode`. See
+/// `next_static_analysis::ast_buffer`.
+#[wasm_bindgen(js_name = "parseSwcNextToBuffer")]
+pub fn parse_swc_next_to_buffer(
+    source: &[u8],
+    source_utf16_len: u32,
+    options: u32,
+) -> Result<Vec<u8>, JsError> {
+    console_error_panic_hook::set_once();
+
+    let source =
+        std::str::from_utf8(source).map_err(|_| JsError::new("`source` is not valid UTF-8"))?;
+    next_static_analysis::ast_buffer::parse_to_buffer(source, source_utf16_len, options)
+        .map_err(|e| JsError::new(&e.to_string()))
+}
+
 /// Get global sourcemap
 fn compiler() -> Arc<Compiler> {
     let cm = Arc::new(SourceMap::new(FilePathMapping::empty()));
